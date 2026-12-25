@@ -75,7 +75,8 @@ loop-line-clock/
     │   ├── parameters.ts         - 初期値とランダムの範囲
     │   └── sliders.ts            - スライダーの範囲と説明
     ├── data/
-    │   └── routes.json           - 線形と駅の位置 (m)
+    │   ├── routes.json           - 線形と駅の位置 (m)
+    │   └── stationNames.ts       - 駅番号と、英語・中国語・韓国語の駅名
     ├── core/                     - Reactに依存しない処理
     │   ├── railway.ts            - 線路の形、角度から位置への変換、画面の配置
     │   ├── dialTime.ts           - 文字盤が指す時刻
@@ -101,5 +102,7 @@ loop-line-clock/
 ## 6. 路線のデータ
 
 線形と駅の位置は [OpenStreetMap](https://www.openstreetmap.org/copyright) から取得し、間引いて使っている
+
+駅番号はOpenStreetMap、外国語の駅名はOpenStreetMapとWikipediaの各言語版を照らし合わせて手で整えた。中国語は簡体字。実際の駅の看板の表記とは違うことがある
 
 © OpenStreetMap contributors (ODbL)
