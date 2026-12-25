@@ -424,6 +424,7 @@ export function drawRelief(
   }
   drawNumbers(
     context,
+    RELIEF_DIAL,
     getNumberPoints(RELIEF_DIAL, parameters.numberInset).map(
       (point, index) => {
         const angle = ((index + 1) / HOUR_COUNT) * Math.PI * 2;
@@ -432,6 +433,7 @@ export function drawRelief(
       },
     ),
     parameters,
+    lineColor,
   );
   if (parameters.showStationNames) {
     drawStations(context, RELIEF_DIAL.id, stations, parameters, lineColor);

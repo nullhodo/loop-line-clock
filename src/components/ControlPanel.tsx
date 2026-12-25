@@ -26,6 +26,7 @@ import { RandomTargetsDrawer } from "./drawers/RandomTargetsDrawer";
 import { ColorSection } from "./sections/ColorSection";
 import { CycleSection } from "./sections/CycleSection";
 import { ExportSection } from "./sections/ExportSection";
+import { NumeralChoice } from "./sections/NumeralChoice";
 import { ShortcutsSection } from "./sections/ShortcutsSection";
 import { TimeSection } from "./sections/TimeSection";
 import { VisibilitySection } from "./sections/VisibilitySection";
@@ -178,6 +179,9 @@ export const ControlPanel: React.FC<Props> = ({ controller }) => {
                       title={title}
                       icon={<Icon className="w-4 h-4 text-gray-700" />}
                     >
+                      {id === "number" && (
+                        <NumeralChoice controller={controller} />
+                      )}
                       <ParameterSliders
                         sliders={sliders}
                         controller={controller}

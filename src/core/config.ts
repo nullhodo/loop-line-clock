@@ -3,6 +3,7 @@ import {
   DEFAULT_PARAMETERS,
   DEFAULT_RANDOM_TARGETS,
   EXPORT_SHORT_SIDE,
+  NUMERAL_STYLES,
   RELIEF_TILT_RANGE,
   ROUTE_MODES,
   SKETCH_NAME,
@@ -156,6 +157,11 @@ export function parseConfigFile(
     RELIEF_TILT_RANGE.min,
     RELIEF_TILT_RANGE.max,
   );
+  if (
+    !NUMERAL_STYLES.some(({ value }) => value === parameters.numeralStyle)
+  ) {
+    parameters.numeralStyle = DEFAULT_PARAMETERS.numeralStyle;
+  }
   if (!ROUTE_MODES.some(({ value }) => value === parameters.routeMode)) {
     parameters.routeMode = DEFAULT_PARAMETERS.routeMode;
   }

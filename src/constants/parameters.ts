@@ -1,5 +1,6 @@
 import type {
   Appearance,
+  NumeralStyle,
   RandomTargetKey,
   RandomTargets,
   RouteMode,
@@ -40,6 +41,7 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
   minuteCarCount: 4,
   hourCarCount: 2,
   carSize: 1,
+  numeralStyle: "arabic",
   numberSize: 8.5,
   numberInset: 9.5,
 
@@ -116,6 +118,31 @@ export const STATION_STYLES: {
     tooltip: "日本語、英語、中国語、韓国語を並べます",
   },
   { value: "ja", label: "日本語", tooltip: "日本語だけにします" },
+];
+
+export const NUMERAL_STYLES: {
+  value: NumeralStyle;
+  label: string;
+  tooltip: string;
+}[] = [
+  { value: "arabic", label: "1 2 3", tooltip: "算用数字" },
+  { value: "roman", label: "I II III", tooltip: "ローマ数字" },
+  { value: "kanji", label: "一 二 三", tooltip: "漢数字" },
+  {
+    value: "zodiac",
+    label: "子 丑 寅",
+    tooltip: "十二支。12時が子、6時が午です",
+  },
+  {
+    value: "platform",
+    label: "番線",
+    tooltip: "ホームの番線標のような、路線の色の丸に入れます",
+  },
+  {
+    value: "station",
+    label: "駅の字",
+    tooltip: "その方向に一番近い駅の名前から、1字ずつ取ります",
+  },
 ];
 
 export const STATION_FONTS: {

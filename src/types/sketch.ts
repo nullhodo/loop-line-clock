@@ -27,6 +27,14 @@ export type Appearance = "auto" | "light" | "dark";
 export type StationStyle = "ja" | "multi" | "sign";
 /** 文字盤の書体。丸ゴシックか角ゴシック */
 export type StationFont = "round" | "gothic";
+/** 文字盤の1〜12の表記 */
+export type NumeralStyle =
+  | "arabic"
+  | "roman"
+  | "kanji"
+  | "zodiac"
+  | "platform"
+  | "station";
 
 /** 絵を決めるすべてのパラメータ。JSONと履歴の対象 */
 export interface SketchParameters {
@@ -46,6 +54,7 @@ export interface SketchParameters {
   minuteCarCount: number;
   hourCarCount: number;
   carSize: number;
+  numeralStyle: NumeralStyle;
   numberSize: number;
   numberInset: number;
 

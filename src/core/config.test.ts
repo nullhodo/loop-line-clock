@@ -88,6 +88,7 @@ describe("config", () => {
           carSize: "long",
           osakaColorHex: "blue",
           viewMode: "unknown",
+          numeralStyle: "unknown",
           routeMode: "unknown",
           timeMode: "unknown",
           appearance: "unknown",

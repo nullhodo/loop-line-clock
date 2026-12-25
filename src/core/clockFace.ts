@@ -1,12 +1,13 @@
 import type { SketchParameters } from "../types/sketch";
 import { getFonts } from "./fonts";
 import type { Point } from "./geometry";
+import { NUMERAL_SCALES, getNumeralLabels } from "./numerals";
 import {
   type DialBase,
   getInnerPoint,
   getPointAtDistance,
 } from "./railway";
-import type { Train } from "./trainPainter";
+import { type Train, fillCircle } from "./trainPainter";
 
 /** 文字盤の中心から先頭車までのうち、針の線を引く割合 */
 export const MINUTE_HAND_REACH = 0.78;
@@ -17,6 +18,8 @@ const HOUR_HAND_MARGIN = 0.5;
 export const HOUR_COUNT = 12;
 /** 数字の縁取りの太さ */
 const NUMBER_OUTLINE = 1.8;
+/** 番線標の丸の半径。数字の大きさに対する割合 */
+const PLATFORM_RADIUS = 0.47;
 
 /** 文字盤ごとに、最後に求めた1〜12の位置 */
 const numberPointsCache = new WeakMap<
@@ -35,19 +38,23 @@ export function getNumberPoints(dial: DialBase, inset: number): Point[] {
   return points;
 }
 
-/** 渡した位置に、1から順に数字を書く */
+/** 渡した位置に、1時から順に、選んだ表記で書く */
 export function drawNumbers(
   context: CanvasRenderingContext2D,
+  dial: DialBase,
   points: readonly Point[],
   {
+    numeralStyle,
     numberSize,
     stationFont,
     textColorHex,
     backgroundColorHex,
   }: SketchParameters,
+  lineColor: string,
 ): void {
-  context.fillStyle = textColorHex;
-  context.font = `700 ${numberSize}px ${getFonts(stationFont).ja}`;
+  const isPlatform = numeralStyle === "platform";
+  const labels = getNumeralLabels(dial, numeralStyle);
+  context.font = `700 ${numberSize * NUMERAL_SCALES[numeralStyle]}px ${getFonts(stationFont).ja}`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   // 針と重なっても読めるように、背景の色で縁取る
@@ -55,8 +62,18 @@ export function drawNumbers(
   context.lineWidth = NUMBER_OUTLINE;
   context.lineJoin = "round";
   points.forEach((point, index) => {
-    context.strokeText(String(index + 1), ...point);
-    context.fillText(String(index + 1), ...point);
+    if (isPlatform) {
+      const radius = numberSize * PLATFORM_RADIUS;
+      context.fillStyle = backgroundColorHex;
+      fillCircle(context, ...point, radius + NUMBER_OUTLINE / 2);
+      context.fillStyle = lineColor;
+      fillCircle(context, ...point, radius);
+      context.fillStyle = backgroundColorHex;
+    } else {
+      context.strokeText(labels[index], ...point);
+      context.fillStyle = textColorHex;
+    }
+    context.fillText(labels[index], ...point);
   });
 }
 

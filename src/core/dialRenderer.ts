@@ -165,8 +165,10 @@ function drawDial(
   }
   drawNumbers(
     context,
+    dial,
     getNumberPoints(dial, parameters.numberInset),
     parameters,
+    lineColor,
   );
 
   const paintCar = dial.id === "yamanote" ? drawYamanoteCar : drawCar;
