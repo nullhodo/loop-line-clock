@@ -34,6 +34,7 @@ export type NumeralStyle =
   | "kanji"
   | "zodiac"
   | "platform"
+  | "frame"
   | "station";
 
 /** 絵を決めるすべてのパラメータ。JSONと履歴の対象 */

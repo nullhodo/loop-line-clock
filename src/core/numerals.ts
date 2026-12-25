@@ -9,6 +9,7 @@ const ARABIC = Array.from({ length: 12 }, (_, index) => String(index + 1));
 const FIXED_LABELS: Record<FixedStyle, readonly string[]> = {
   arabic: ARABIC,
   platform: ARABIC,
+  frame: ARABIC,
   // 時計の文字盤の慣習に合わせて、4はIVではなくIIIIにする
   roman: "I II III IIII V VI VII VIII IX X XI XII".split(" "),
   kanji: "一 二 三 四 五 六 七 八 九 十 十一 十二".split(" "),
@@ -23,6 +24,7 @@ export const NUMERAL_SCALES: Record<NumeralStyle, number> = {
   kanji: 0.68,
   zodiac: 0.85,
   platform: 0.62,
+  frame: 0.5,
   station: 0.85,
 };
 

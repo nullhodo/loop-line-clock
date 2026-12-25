@@ -5,7 +5,7 @@ import type { SketchController } from "../../hooks/useSketchController";
 import { sketchParametersAtom } from "../../state/sketchStore";
 import { Choice } from "../ui/Choice";
 
-const COLUMNS = 3;
+const COLUMNS = 4;
 
 /** 文字盤の1〜12の表記の切り替え */
 export const NumeralChoice: React.FC<{ controller: SketchController }> = ({

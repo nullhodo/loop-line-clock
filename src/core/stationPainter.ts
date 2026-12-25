@@ -33,7 +33,7 @@ const SYMBOLS: Record<
 };
 
 /** 角の丸い四角形をパスにする */
-function traceRoundedRect(
+export function traceRoundedRect(
   context: CanvasRenderingContext2D,
   { x, y, width, height }: Rect,
   radius: number,

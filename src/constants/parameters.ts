@@ -139,6 +139,11 @@ export const NUMERAL_STYLES: {
     tooltip: "ホームの番線標のような、路線の色の丸に入れます",
   },
   {
+    value: "frame",
+    label: "四角い枠",
+    tooltip: "駅番号のような、路線の色の四角い枠に入れます",
+  },
+  {
     value: "station",
     label: "駅の字",
     tooltip: "その方向に一番近い駅の名前から、1字ずつ取ります",

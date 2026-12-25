@@ -7,6 +7,7 @@ import {
   getInnerPoint,
   getPointAtDistance,
 } from "./railway";
+import { traceRoundedRect } from "./stationPainter";
 import { type Train, fillCircle } from "./trainPainter";
 
 /** 文字盤の中心から先頭車までのうち、針の線を引く割合 */
@@ -20,6 +21,8 @@ export const HOUR_COUNT = 12;
 const NUMBER_OUTLINE = 1.8;
 /** 番線標の丸の半径。数字の大きさに対する割合 */
 const PLATFORM_RADIUS = 0.47;
+/** 駅番号のような四角い枠の寸法。数字の大きさに対する割合 */
+const FRAME = { size: 0.72, border: 0.08, radius: 0.13 };
 
 /** 文字盤ごとに、最後に求めた1〜12の位置 */
 const numberPointsCache = new WeakMap<
@@ -38,6 +41,32 @@ export function getNumberPoints(dial: DialBase, inset: number): Point[] {
   return points;
 }
 
+/** 渡した点を中心に、駅番号のような四角い枠を描く */
+function drawFrame(
+  context: CanvasRenderingContext2D,
+  [x, y]: Point,
+  numberSize: number,
+  color: string,
+  innerColor: string,
+): void {
+  const fillSquare = (size: number, radius: number, fill: string) => {
+    context.fillStyle = fill;
+    traceRoundedRect(
+      context,
+      { x: x - size / 2, y: y - size / 2, width: size, height: size },
+      radius,
+    );
+    context.fill();
+  };
+  const size = numberSize * FRAME.size;
+  const border = numberSize * FRAME.border;
+  const radius = numberSize * FRAME.radius;
+  const outline = NUMBER_OUTLINE / 2;
+  fillSquare(size + outline * 2, radius + outline, innerColor);
+  fillSquare(size, radius, color);
+  fillSquare(size - border * 2, radius - border, innerColor);
+}
+
 /** 渡した位置に、1時から順に、選んだ表記で書く */
 export function drawNumbers(
   context: CanvasRenderingContext2D,
@@ -52,7 +81,6 @@ export function drawNumbers(
   }: SketchParameters,
   lineColor: string,
 ): void {
-  const isPlatform = numeralStyle === "platform";
   const labels = getNumeralLabels(dial, numeralStyle);
   context.font = `700 ${numberSize * NUMERAL_SCALES[numeralStyle]}px ${getFonts(stationFont).ja}`;
   context.textAlign = "center";
@@ -62,13 +90,16 @@ export function drawNumbers(
   context.lineWidth = NUMBER_OUTLINE;
   context.lineJoin = "round";
   points.forEach((point, index) => {
-    if (isPlatform) {
+    if (numeralStyle === "platform") {
       const radius = numberSize * PLATFORM_RADIUS;
       context.fillStyle = backgroundColorHex;
       fillCircle(context, ...point, radius + NUMBER_OUTLINE / 2);
       context.fillStyle = lineColor;
       fillCircle(context, ...point, radius);
       context.fillStyle = backgroundColorHex;
+    } else if (numeralStyle === "frame") {
+      drawFrame(context, point, numberSize, lineColor, backgroundColorHex);
+      context.fillStyle = textColorHex;
     } else {
       context.strokeText(labels[index], ...point);
       context.fillStyle = textColorHex;
