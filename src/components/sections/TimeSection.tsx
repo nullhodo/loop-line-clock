@@ -6,7 +6,9 @@ import {
   APPEARANCES,
   ROUTE_MODES,
   TIME_MODES,
+  VIEW_MODES,
 } from "../../constants/parameters";
+import { RELIEF_SLIDERS } from "../../constants/sliders";
 import { HALF_DAY_MS, formatDialTime } from "../../core/dialTime";
 import type { SketchController } from "../../hooks/useSketchController";
 import {
@@ -15,6 +17,7 @@ import {
   sketchParametersAtom,
 } from "../../state/sketchStore";
 import { Choice } from "../ui/Choice";
+import { ParameterSliders } from "../ui/ParameterSliders";
 import { Section, buttonSecondary } from "../ui/Section";
 
 /** 再生の切り替えと、時刻を動かすスライダー */
@@ -84,7 +87,7 @@ const Playback: React.FC<{ controller: SketchController }> = ({
 export const TimeSection: React.FC<{ controller: SketchController }> = ({
   controller,
 }) => {
-  const { routeMode, timeMode, appearance } = useAtomValue(
+  const { viewMode, routeMode, timeMode, appearance } = useAtomValue(
     sketchParametersAtom,
   );
   const { isRecording } = useAtomValue(recordingStateAtom);
@@ -94,8 +97,20 @@ export const TimeSection: React.FC<{ controller: SketchController }> = ({
       title="路線と時刻"
     >
       <Choice
+        options={VIEW_MODES}
+        selected={viewMode}
+        onSelect={(value) => controller.edit({ viewMode: value })}
+      />
+      {viewMode === "relief" && (
+        <ParameterSliders
+          sliders={RELIEF_SLIDERS}
+          controller={controller}
+        />
+      )}
+      <Choice
         options={ROUTE_MODES}
-        selected={routeMode}
+        selected={viewMode === "relief" ? "yamanote" : routeMode}
+        isDisabled={viewMode === "relief"}
         onSelect={(value) => controller.edit({ routeMode: value })}
       />
       <Choice

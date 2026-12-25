@@ -13,6 +13,8 @@ import {
 /** 駅の位置と、そこでの線路の外側の向き */
 export interface StationSite {
   name: string;
+  /** 線路の点の番号 */
+  index: number;
   position: Point;
   normal: Point;
 }
@@ -56,18 +58,23 @@ const SIDE_BLOCK_THRESHOLD = 0.6;
 /** 駅名どうしの横の間隔 */
 const LABEL_SPACING = 0.6;
 /** 駅名をずらす刻みと、外側へ・線路に沿ってずらす回数の上限 */
-const LABEL_STEP = 0.25;
-const LABEL_MAX_OUTWARD = 100;
-const LABEL_MAX_SLIDE = 48;
+const SIMPLE_GRID = { step: 0.25, outward: 60, slide: 20 };
+const BLOCK_GRID = { step: 0.5, outward: 60, slide: 24 };
 const SLIDE_COST = 0.5;
 const ALIGN_COST = 0.8;
 const UPRIGHT_COST = 0.4;
 /** 駅名と線路の中央の間に空ける距離 */
 const LABEL_CLEARANCE = 4;
 /** 置けない駅名があったときに、置き直す回数の上限 */
-const MAX_RETRIES = 12;
+const MAX_RETRIES = 4;
+/** 線路との距離を調べるときに飛ばす点の数。0.3単位ほどの間隔になる */
+const RING_STRIDE = 4;
 /** 置ける場所がなかったときのコスト */
 const FAILURE_COST = 1000;
+/** 線の交差を許して置いたときに足すコスト */
+const CROSSING_COST = 500;
+/** 交差する場所が見つかってから、交差しない場所を探し続けるコストの幅 */
+const CROSSING_SEARCH = 8;
 
 /** 1文字の幅の見積もり。文字の大きさに対する割合 */
 function getCharacterWidth(character: string): number {
@@ -194,15 +201,16 @@ interface LabelCandidate {
 
 /** 駅名の置き方の候補を、元の位置に近い順に並べる */
 function listLabelCandidates(
+  grid: typeof SIMPLE_GRID,
   uprightOptions: readonly boolean[],
 ): LabelCandidate[] {
   const candidates: LabelCandidate[] = [];
-  for (let step = 0; step <= LABEL_MAX_OUTWARD; step++) {
-    for (let side = -LABEL_MAX_SLIDE; side <= LABEL_MAX_SLIDE; side++) {
+  for (let step = 0; step <= grid.outward; step++) {
+    for (let side = -grid.slide; side <= grid.slide; side++) {
       for (const isPreferredAlign of [true, false]) {
         for (const isUpright of uprightOptions) {
-          const outward = step * LABEL_STEP;
-          const slide = side * LABEL_STEP;
+          const outward = step * grid.step;
+          const slide = side * grid.step;
           candidates.push({
             outward,
             slide,
@@ -222,9 +230,9 @@ function listLabelCandidates(
   return candidates.sort((first, second) => first.cost - second.cost);
 }
 
-const SIMPLE_CANDIDATES = listLabelCandidates([false]);
+const SIMPLE_CANDIDATES = listLabelCandidates(SIMPLE_GRID, [false]);
 /** 看板は大きく、谷になった所で向かい合うので、ずらす向きを増やす */
-const BLOCK_CANDIDATES = listLabelCandidates([false, true]);
+const BLOCK_CANDIDATES = listLabelCandidates(BLOCK_GRID, [false, true]);
 
 /** 上下左右のうち、最も近い向き */
 const toUpright = ([x, y]: Point): Point =>
@@ -297,6 +305,8 @@ function settleLabel(
     (hasLeaders ? SIDE_BLOCK_THRESHOLD : SIDE_LABEL_THRESHOLD)
       ? sideAlign
       : "center";
+  // 線の交差が避けられないときは、重ならないことを優先する
+  let crossing: ReturnType<typeof settleLabel> | null = null;
   for (const {
     outward,
     slide,
@@ -304,6 +314,8 @@ function settleLabel(
     isUpright,
     cost,
   } of hasLeaders ? BLOCK_CANDIDATES : SIMPLE_CANDIDATES) {
+    if (crossing && cost > crossing.cost - CROSSING_COST + CROSSING_SEARCH)
+      break;
     const [outX, outY] = isUpright ? upright : normal;
     const [baseX, baseY] = isUpright ? uprightBase : base;
     const align = isPreferredAlign ? preferredAlign : sideAlign;
@@ -316,10 +328,17 @@ function settleLabel(
       placed.some((other) => isTooClose(rect, other.rect, LABEL_SPACING))
     )
       continue;
-    if (hasLeaders && hasLeaderCrossing(position, rect, placed)) continue;
+    const isCrossing =
+      hasLeaders && hasLeaderCrossing(position, rect, placed);
+    if (isCrossing && crossing) continue;
     if (getRectClearance(ring, rect) < LABEL_CLEARANCE) continue;
+    if (isCrossing) {
+      crossing = { label, align, rect, cost: cost + CROSSING_COST };
+      continue;
+    }
     return { label, align, rect, cost };
   }
+  if (crossing) return crossing;
   return {
     label: base,
     align: preferredAlign,
@@ -330,7 +349,7 @@ function settleLabel(
 
 interface Placement {
   marks: StationMark[];
-  /** 重ならない場所がなかった駅 */
+  /** 重なりも線の交差もない場所がなかった駅 */
   failed: StationSite[];
   cost: number;
 }
@@ -357,7 +376,7 @@ function placeInOrder(
       style !== "ja",
     );
     totalCost += cost;
-    if (cost >= FAILURE_COST) failed.push(site);
+    if (cost >= CROSSING_COST) failed.push(site);
     marks.push({ name, position, ...translation, ...settled });
   }
   return { marks, failed, cost: totalCost };
@@ -371,9 +390,10 @@ export function placeStationLabels(
   style: StationStyle,
 ): StationMark[] {
   if (style === "ja") return placeInOrder(id, sites, ring, style).marks;
+  const sparseRing = ring.filter((_, index) => index % RING_STRIDE === 0);
   const placements = [sites, [...sites].reverse()].map((initial) => {
     let order = initial;
-    let placement = placeInOrder(id, order, ring, style);
+    let placement = placeInOrder(id, order, sparseRing, style);
     // 場所をふさがれた駅を先に置いて、やり直す
     for (
       let retry = 0;
@@ -385,7 +405,7 @@ export function placeStationLabels(
         ...failed,
         ...order.filter((site) => !failed.includes(site)),
       ];
-      placement = placeInOrder(id, order, ring, style);
+      placement = placeInOrder(id, order, sparseRing, style);
     }
     return placement;
   });

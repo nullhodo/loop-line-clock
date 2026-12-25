@@ -2,6 +2,7 @@ import type {
   NumericParameterKey,
   ToggleParameterKey,
 } from "../types/sketch";
+import { RELIEF_TILT_RANGE } from "./parameters";
 
 export interface SliderSpec {
   key: NumericParameterKey;
@@ -86,6 +87,37 @@ export const SLIDER_GROUPS: SliderGroup[] = [
         format: decimal,
       },
     ],
+  },
+];
+
+const degrees = (value: number) => `${Math.round(value)}°`;
+
+export const RELIEF_SLIDERS: SliderSpec[] = [
+  {
+    key: "reliefHeight",
+    label: "高さの強調",
+    min: 1,
+    max: 60,
+    step: 1,
+    tooltip: "標高を何倍にして見せるか。1倍が実際の比率です",
+    format: (value) => `${value}倍`,
+  },
+  {
+    key: "reliefYaw",
+    label: "回転",
+    min: -180,
+    max: 180,
+    step: 1,
+    tooltip: "0°で真北が上になり、ふつうの時計と同じ向きです",
+    format: degrees,
+  },
+  {
+    key: "reliefTilt",
+    label: "見下ろす角度",
+    ...RELIEF_TILT_RANGE,
+    step: 1,
+    tooltip: "90°で真上から見ます",
+    format: degrees,
   },
 ];
 

@@ -7,6 +7,7 @@ import type {
   StationFont,
   StationStyle,
   TimeMode,
+  ViewMode,
 } from "../types/sketch";
 
 /** 書き出すファイル名とJSONに使うスケッチ名 */
@@ -20,6 +21,8 @@ export const FRAME_RATE = 60;
 /** 書き出す画像の短辺 */
 export const EXPORT_SHORT_SIDE = 2160;
 
+export const RELIEF_TILT_RANGE = { min: 20, max: 90 };
+
 export const DEFAULT_PARAMETERS: SketchParameters = {
   paletteIndex: 0,
   backgroundColorHex: "#FFFFFF",
@@ -28,6 +31,7 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
   meijoColorHex: "#B074D6",
   textColorHex: "#1D2124",
 
+  viewMode: "flat",
   routeMode: "all",
   timeMode: "now",
   appearance: "auto",
@@ -39,6 +43,10 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
   numberSize: 8.5,
   numberInset: 9.5,
 
+  reliefYaw: 0,
+  reliefTilt: 42,
+  reliefHeight: 30,
+
   showHands: true,
   showStationNames: true,
   stationStyle: "sign",
@@ -47,6 +55,20 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
   grainIntensity: 0,
   randomSeedValue: 104729,
 };
+
+export const VIEW_MODES: {
+  value: ViewMode;
+  label: string;
+  tooltip: string;
+}[] = [
+  { value: "flat", label: "平面", tooltip: "真上から見た文字盤にします" },
+  {
+    value: "relief",
+    label: "立体",
+    tooltip:
+      "山手線を標高のある地形に載せます。ドラッグで向きが変わります",
+  },
+];
 
 export const ROUTE_MODES: { value: RouteMode; label: string }[] = [
   { value: "all", label: "すべて" },

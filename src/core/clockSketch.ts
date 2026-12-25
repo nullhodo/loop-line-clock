@@ -28,6 +28,8 @@ const MAX_PIXEL_DENSITY = 2;
 /** 録画の経過を画面に伝える間隔 (フレーム) */
 const PROGRESS_INTERVAL = 6;
 const JPEG_QUALITY = 0.95;
+/** 立体の向きが変わってから、駅名を置き直すまでの時間 */
+const VIEW_SETTLE_MS = 250;
 
 /** p5.js-svgは文字の縁の太さに拡大率を2重にかけるので、1回ぶんを打ち消す */
 function fixTextOutlines(svg: SVGElement): void {
@@ -50,6 +52,8 @@ export class ClockSketch {
   private readonly renderer = new DialRenderer();
   /** 録画を始めたときの、昼か夜の見た目 */
   private recordedAppearance: ResolvedAppearance = "light";
+  private viewKey = "";
+  private viewChangedAt = Number.NEGATIVE_INFINITY;
   private canvas: HTMLCanvasElement | null = null;
   private recordTargetFrames: number | null = null;
 
@@ -109,6 +113,7 @@ export class ClockSketch {
       p.height,
       this.getDrawnParameters(),
       dialTime.current,
+      !isRecording && this.isViewMoving(parameters),
     );
     if (!isRecording) return;
 
@@ -120,6 +125,20 @@ export class ClockSketch {
     if (frameCount === this.recordTargetFrames) {
       this.callbacks.onRecordTargetReached();
     }
+  }
+
+  /** 立体の向きや高さを、変えている途中か */
+  private isViewMoving({
+    reliefYaw,
+    reliefTilt,
+    reliefHeight,
+  }: SketchParameters): boolean {
+    const key = [reliefYaw, reliefTilt, reliefHeight].join();
+    if (key !== this.viewKey) {
+      this.viewKey = key;
+      this.viewChangedAt = performance.now();
+    }
+    return performance.now() - this.viewChangedAt < VIEW_SETTLE_MS;
   }
 
   /** 今の、昼か夜の見た目。録画中は途中で変えない */

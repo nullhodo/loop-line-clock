@@ -41,12 +41,15 @@ export const DebugOverlay: React.FC<{ controller: SketchController }> = ({
       setInfo({
         width,
         height,
-        areas: placeDials(
-          width,
-          height,
-          parameters.routeMode,
-          parameters.stationStyle,
-        ).map(({ area }) => area),
+        areas:
+          parameters.viewMode === "relief"
+            ? []
+            : placeDials(
+                width,
+                height,
+                parameters.routeMode,
+                parameters.stationStyle,
+              ).map(({ area }) => area),
         lines: [
           `${sketch.getFrameRate().toFixed(0)} fps  ${width}x${height}`,
           `${formatDialTime(dialMs)}  seed ${parameters.randomSeedValue}`,

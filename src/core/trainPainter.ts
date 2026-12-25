@@ -10,7 +10,12 @@ const E235_COLORS = {
   face: "#17191B",
   headlight: "#FFFFFF",
   taillight: "#F0402F",
+  side: "#B4BBBE",
+  window: "#3A4146",
 };
+
+/** 片側4つのドアの位置。車両の長さに対する割合 */
+const DOOR_POSITIONS = [-0.33, -0.11, 0.11, 0.33];
 
 /** 前照灯の光が届く長さと、片側への広がり (ラジアン) */
 const BEAM_LENGTH = 21;
@@ -205,7 +210,7 @@ export const drawYamanoteCar: CarPainter = (
   context.fillStyle = lineColor;
   const doorLength = length * 0.09;
   const doorDepth = width * 0.2;
-  for (const position of [-0.33, -0.11, 0.11, 0.33]) {
+  for (const position of DOOR_POSITIONS) {
     const x = length * position - doorLength / 2;
     context.fillRect(x, -width / 2, doorLength, doorDepth);
     context.fillRect(x, width / 2 - doorDepth, doorLength, doorDepth);
@@ -222,6 +227,63 @@ export const drawYamanoteCar: CarPainter = (
   if (isTail) drawE235Face(context, length, -1, lineColor);
 };
 
+/** 山手線の車両の、指定した高さの断面を塗る。積み重ねると側面になる */
+export function drawYamanoteSlice(
+  context: CanvasRenderingContext2D,
+  length: number,
+  isHead: boolean,
+  isTail: boolean,
+  /** 床を0、屋根を1とする高さ */
+  amount: number,
+  lineColor: string,
+): void {
+  const width = DIAL_UNITS.carWidth;
+  const isWindow = amount > 0.45 && amount < 0.8;
+  traceCarBody(context, length, isHead, isTail);
+  context.fillStyle =
+    amount < 0.1
+      ? E235_COLORS.outline
+      : isWindow
+        ? E235_COLORS.window
+        : E235_COLORS.side;
+  context.fill();
+  if (amount >= 0.1 && amount < 0.92) {
+    context.fillStyle = lineColor;
+    const doorLength = length * 0.1;
+    for (const position of DOOR_POSITIONS) {
+      context.fillRect(
+        length * position - doorLength / 2,
+        -width / 2,
+        doorLength,
+        width,
+      );
+    }
+  }
+  if (isHead)
+    fillCarEnd(context, length, 1, E235_COLORS.face, width * 0.46);
+  if (isTail) {
+    fillCarEnd(context, length, -1, E235_COLORS.face, width * 0.46);
+  }
+}
+
+/** 車両の端から、指定した長さまでを塗る。directionは1が前、-1が後ろ */
+function fillCarEnd(
+  context: CanvasRenderingContext2D,
+  length: number,
+  direction: 1 | -1,
+  color: string,
+  depth: number,
+): void {
+  const end = length / 2;
+  context.fillStyle = color;
+  if (direction === 1) {
+    traceBlock(context, end - depth, end, 0, END_RADIUS);
+  } else {
+    traceBlock(context, -end, depth - end, END_RADIUS, 0);
+  }
+  context.fill();
+}
+
 /** 黒い前面と、その後ろの黄緑の帯、灯火を描く。directionは1が前、-1が後ろ */
 function drawE235Face(
   context: CanvasRenderingContext2D,
@@ -230,19 +292,8 @@ function drawE235Face(
   lineColor: string,
 ): void {
   const width = DIAL_UNITS.carWidth;
-  /** 車両の端から指定した長さまでを塗る */
-  const fillEnd = (color: string, depth: number) => {
-    const end = length / 2;
-    context.fillStyle = color;
-    if (direction === 1) {
-      traceBlock(context, end - depth, end, 0, END_RADIUS);
-    } else {
-      traceBlock(context, -end, depth - end, END_RADIUS, 0);
-    }
-    context.fill();
-  };
-  fillEnd(lineColor, width * 0.66);
-  fillEnd(E235_COLORS.face, width * 0.46);
+  fillCarEnd(context, length, direction, lineColor, width * 0.66);
+  fillCarEnd(context, length, direction, E235_COLORS.face, width * 0.46);
   context.fillStyle =
     direction === 1 ? E235_COLORS.headlight : E235_COLORS.taillight;
   for (const side of [-1, 1]) {

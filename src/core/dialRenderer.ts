@@ -1,16 +1,23 @@
 import type { RouteId, SketchParameters } from "../types/sketch";
 import { createSeededRandom } from "../utils/random";
 import { toNightColors } from "./appearance";
+import {
+  HAND_WIDTHS,
+  MINUTE_HAND_REACH,
+  drawHand,
+  drawNumbers,
+  getHourHandReach,
+  getNumberPoints,
+} from "./clockFace";
 import { getHandAngles } from "./dialTime";
-import { getFonts } from "./fonts";
-import { DIAL_UNITS, type Point } from "./geometry";
+import { DIAL_UNITS } from "./geometry";
 import {
   type Dial,
   getDistanceAtAngle,
-  getInnerPoint,
   getPointAtDistance,
   placeDials,
 } from "./railway";
+import { drawRelief } from "./reliefRenderer";
 import { drawStations } from "./stationPainter";
 import {
   type Train,
@@ -22,15 +29,6 @@ import {
 } from "./trainPainter";
 
 const GRAIN_TILE_SIZE = 256;
-/** 文字盤の中心から先頭車までのうち、針の線を引く割合 */
-const MINUTE_HAND_REACH = 0.78;
-const HOUR_HAND_REACH = 0.5;
-/** 短針の線の先と数字の中心との間隔。数字の大きさに対する割合 */
-const HOUR_HAND_MARGIN = 0.5;
-const HOUR_COUNT = 12;
-/** 数字の縁取りの太さ */
-const NUMBER_OUTLINE = 1.8;
-
 /** 路線ごとの線の色 */
 const getLineColor = (id: RouteId, parameters: SketchParameters) =>
   parameters[`${id}ColorHex`];
@@ -40,13 +38,14 @@ export class DialRenderer {
   private grainTile: HTMLCanvasElement | null = null;
   private grainSeed = -1;
 
-  /** 背景から順に、1枚の絵を描く */
+  /** 背景から順に、1枚の絵を描く。isMovingは、立体の向きを変えている途中か */
   render(
     context: CanvasRenderingContext2D,
     width: number,
     height: number,
     baseParameters: SketchParameters,
     dialMs: number,
+    isMoving = false,
   ): void {
     const parameters =
       baseParameters.appearance === "dark"
@@ -55,17 +54,21 @@ export class DialRenderer {
     context.save();
     context.fillStyle = parameters.backgroundColorHex;
     context.fillRect(0, 0, width, height);
-    for (const { dial, originX, originY, scale } of placeDials(
-      width,
-      height,
-      parameters.routeMode,
-      parameters.stationStyle,
-    )) {
-      context.save();
-      context.translate(originX, originY);
-      context.scale(scale, scale);
-      drawDial(context, dial, parameters, dialMs);
-      context.restore();
+    if (parameters.viewMode === "relief") {
+      drawRelief(context, width, height, parameters, dialMs, isMoving);
+    } else {
+      for (const { dial, originX, originY, scale } of placeDials(
+        width,
+        height,
+        parameters.routeMode,
+        parameters.stationStyle,
+      )) {
+        context.save();
+        context.translate(originX, originY);
+        context.scale(scale, scale);
+        drawDial(context, dial, parameters, dialMs);
+        context.restore();
+      }
     }
     if (parameters.grainIntensity > 0) {
       this.drawGrain(context, width, height, parameters);
@@ -145,20 +148,26 @@ function drawDial(
     context.lineCap = "round";
     drawHand(
       context,
-      getHourHandTip(dial, hourTrain, angles.hour, parameters),
-      1,
-      1.7,
+      [0, 0],
+      getPointAtDistance(hourTrain.track, hourTrain.head),
+      getHourHandReach(dial, hourTrain, angles.hour, parameters),
+      HAND_WIDTHS.hour,
     );
     drawHand(
       context,
+      [0, 0],
       getPointAtDistance(minuteTrain.track, minuteTrain.head),
       MINUTE_HAND_REACH,
-      0.8,
+      HAND_WIDTHS.minute,
     );
     context.fillStyle = textColorHex;
-    fillCircle(context, 0, 0, 1.7);
+    fillCircle(context, 0, 0, HAND_WIDTHS.center);
   }
-  drawNumbers(context, dial, parameters);
+  drawNumbers(
+    context,
+    getNumberPoints(dial, parameters.numberInset),
+    parameters,
+  );
 
   const paintCar = dial.id === "yamanote" ? drawYamanoteCar : drawCar;
   drawTrain(context, hourTrain, parameters, lineColor, paintCar);
@@ -187,78 +196,4 @@ function drawRailway(
   for (const { position } of dial.stations) {
     fillCircle(context, ...position, DIAL_UNITS.stationRadius);
   }
-}
-
-/** 文字盤ごとに、最後に求めた1〜12の位置 */
-const numberPointsCache = new WeakMap<
-  Dial,
-  { inset: number; points: Point[] }
->();
-
-/** 1〜12の位置を求める。距離が同じ間は、前の結果を使い回す */
-function getNumberPoints(dial: Dial, inset: number): Point[] {
-  const cached = numberPointsCache.get(dial);
-  if (cached?.inset === inset) return cached.points;
-  const points = Array.from({ length: HOUR_COUNT }, (_, index) =>
-    getInnerPoint(dial, ((index + 1) / HOUR_COUNT) * Math.PI * 2, inset),
-  );
-  numberPointsCache.set(dial, { inset, points });
-  return points;
-}
-
-/** 中心から見た正しい角度で、線路の内側に1〜12を並べる */
-function drawNumbers(
-  context: CanvasRenderingContext2D,
-  dial: Dial,
-  {
-    numberSize,
-    numberInset,
-    stationFont,
-    textColorHex,
-    backgroundColorHex,
-  }: SketchParameters,
-): void {
-  context.fillStyle = textColorHex;
-  context.font = `700 ${numberSize}px ${getFonts(stationFont).ja}`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  // 針と重なっても読めるように、背景の色で縁取る
-  context.strokeStyle = backgroundColorHex;
-  context.lineWidth = NUMBER_OUTLINE;
-  context.lineJoin = "round";
-  getNumberPoints(dial, numberInset).forEach((point, index) => {
-    context.strokeText(String(index + 1), ...point);
-    context.fillText(String(index + 1), ...point);
-  });
-}
-
-/** 短針の線の先。太いので、数字を隠さない長さで止める */
-function getHourHandTip(
-  dial: Dial,
-  { track, head }: Train,
-  angle: number,
-  { numberInset, numberSize }: SketchParameters,
-): Point {
-  const [x, y] = getPointAtDistance(track, head);
-  const tip: Point = [x * HOUR_HAND_REACH, y * HOUR_HAND_REACH];
-  const limit = getInnerPoint(
-    dial,
-    angle,
-    numberInset + numberSize * HOUR_HAND_MARGIN,
-  );
-  return Math.hypot(...tip) < Math.hypot(...limit) ? tip : limit;
-}
-
-/** 中心から先頭車に向かう針の線を引く */
-function drawHand(
-  context: CanvasRenderingContext2D,
-  [x, y]: Point,
-  reach: number,
-  width: number,
-): void {
-  context.lineWidth = width;
-  context.beginPath();
-  context.moveTo(0, 0);
-  context.lineTo(x * reach, y * reach);
-  context.stroke();
 }

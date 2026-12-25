@@ -18,8 +18,12 @@ interface Track {
 }
 
 /** 駅名を置く前の文字盤。中心が原点で、路線の縦横の相乗平均を100とする */
-interface DialBase {
+export interface DialBase {
   id: RouteId;
+  /** 路線の中央から見た、文字盤の中心の位置 (m) */
+  pivot: Point;
+  /** 1mの長さ */
+  scale: number;
   centerline: Point[];
   /** 長針の電車が走る、外側の線路 */
   outerTrack: Track;
@@ -165,7 +169,7 @@ function findPivot(ring: readonly Point[]): Point {
 
 /** 指定した角度で、線路からinsetだけ離れた内側の位置 */
 export function getInnerPoint(
-  { innerTrack, centerline }: Dial,
+  { innerTrack, centerline }: DialBase,
   angle: number,
   inset: number,
 ): Point {
@@ -186,7 +190,7 @@ export function getInnerPoint(
 }
 
 /** 各点での、線路の外側を向く長さ1の向き */
-function getOutwardNormals(ring: readonly Point[]): Point[] {
+export function getOutwardNormals(ring: readonly Point[]): Point[] {
   const count = ring.length;
   return ring.map((_, index) => {
     const [backX, backY] = ring[(index - NORMAL_REACH + count) % count];
@@ -254,11 +258,16 @@ export function getDistanceAtAngle(track: Track, angle: number): number {
   );
 }
 
+/** 線路上の道のりを、点の番号 (小数) にする。1周を超えても、負でもよい */
+export const getTrackIndex = (track: Track, distance: number): number =>
+  findFractionalIndex(
+    track.distances,
+    ((distance % track.length) + track.length) % track.length,
+  );
+
 /** 線路上の道のりから位置を求める。1周を超えても、負でもよい */
 export function getPointAtDistance(track: Track, distance: number): Point {
-  const wrapped =
-    ((distance % track.length) + track.length) % track.length;
-  const index = findFractionalIndex(track.distances, wrapped);
+  const index = getTrackIndex(track, distance);
   const base = Math.min(Math.floor(index), track.points.length - 2);
   const [startX, startY] = track.points[base];
   const [endX, endY] = track.points[base + 1];
@@ -284,7 +293,7 @@ function findNearestIndex(ring: readonly Point[], [x, y]: Point): number {
 }
 
 /** 点と文字をすべて囲む範囲 */
-function getBounds(
+export function getBounds(
   points: readonly Point[],
   padding: number,
   stations: readonly StationMark[],
@@ -341,6 +350,8 @@ function createDialBase(
   const { laneWidth } = DIAL_UNITS;
   return {
     id: route.id as RouteId,
+    pivot: [pivotX, pivotY],
+    scale,
     centerline,
     outerTrack: createTrack(centerline, normals, laneWidth / 2),
     innerTrack: createTrack(centerline, normals, -laneWidth / 2),
@@ -348,6 +359,7 @@ function createDialBase(
       const index = findNearestIndex(centerline, toDial(x, y));
       return {
         name,
+        index,
         position: centerline[index],
         normal: normals[index],
       };
@@ -357,6 +369,8 @@ function createDialBase(
 
 const DIAL_BASES: readonly DialBase[] =
   routeData.routes.map(createDialBase);
+/** 立体で見せる路線 */
+export const RELIEF_DIAL = DIAL_BASES[0];
 const dialsByStyle = new Map<StationStyle, readonly Dial[]>();
 
 /** 駅名の見せ方に合わせて配置した文字盤。見せ方ごとに一度だけ計算する */

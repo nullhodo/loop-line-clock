@@ -197,6 +197,14 @@ export const ControlPanel: React.FC<Props> = ({ controller }) => {
                 >
                   © OpenStreetMap contributors
                 </a>
+                <a
+                  href="https://maps.gsi.go.jp/development/ichiran.html"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block text-center text-[11px] text-gray-600 hover:underline"
+                >
+                  標高: 国土地理院
+                </a>
               </div>
             </motion.div>
 

@@ -6,6 +6,7 @@ import { RecordingOverlay } from "./components/RecordingOverlay";
 import { Toast } from "./components/Toast";
 import { useIdleCollapse } from "./hooks/useIdleCollapse";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
+import { useReliefDrag } from "./hooks/useReliefDrag";
 import { useSketchController } from "./hooks/useSketchController";
 import { useWheelRangeSlider } from "./hooks/useWheelRangeSlider";
 
@@ -13,6 +14,7 @@ import { useWheelRangeSlider } from "./hooks/useWheelRangeSlider";
 export const App: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const controller = useSketchController(containerRef);
+  useReliefDrag(containerRef, controller);
   useKeyboardShortcuts(controller);
   useWheelRangeSlider();
   useIdleCollapse();

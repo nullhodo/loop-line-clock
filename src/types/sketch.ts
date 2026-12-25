@@ -15,6 +15,8 @@ export interface ColorPalette {
 }
 
 export type RouteId = "yamanote" | "osaka" | "meijo";
+/** 真上から見た文字盤か、地形を付けた立体か */
+export type ViewMode = "flat" | "relief";
 /** どの路線の文字盤を出すか */
 export type RouteMode = "all" | RouteId;
 /** 現在時刻を指すか、1周期で12時間を早回しするか */
@@ -35,6 +37,7 @@ export interface SketchParameters {
   meijoColorHex: string;
   textColorHex: string;
 
+  viewMode: ViewMode;
   routeMode: RouteMode;
   timeMode: TimeMode;
   appearance: Appearance;
@@ -45,6 +48,12 @@ export interface SketchParameters {
   carSize: number;
   numberSize: number;
   numberInset: number;
+
+  /** 立体を見る向き (度)。傾きは90で真上 */
+  reliefYaw: number;
+  reliefTilt: number;
+  /** 標高を何倍に強調するか */
+  reliefHeight: number;
 
   showHands: boolean;
   showStationNames: boolean;

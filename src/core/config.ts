@@ -3,11 +3,13 @@ import {
   DEFAULT_PARAMETERS,
   DEFAULT_RANDOM_TARGETS,
   EXPORT_SHORT_SIDE,
+  RELIEF_TILT_RANGE,
   ROUTE_MODES,
   SKETCH_NAME,
   STATION_FONTS,
   STATION_STYLES,
   TIME_MODES,
+  VIEW_MODES,
 } from "../constants/parameters";
 import type {
   ColorPalette,
@@ -146,6 +148,14 @@ export function parseConfigFile(
   }
 
   const parameters = mergeKnownValues(DEFAULT_PARAMETERS, file.parameters);
+  if (!VIEW_MODES.some(({ value }) => value === parameters.viewMode)) {
+    parameters.viewMode = DEFAULT_PARAMETERS.viewMode;
+  }
+  parameters.reliefTilt = clamp(
+    parameters.reliefTilt,
+    RELIEF_TILT_RANGE.min,
+    RELIEF_TILT_RANGE.max,
+  );
   if (!ROUTE_MODES.some(({ value }) => value === parameters.routeMode)) {
     parameters.routeMode = DEFAULT_PARAMETERS.routeMode;
   }
