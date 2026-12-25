@@ -5,6 +5,8 @@ import {
   EXPORT_SHORT_SIDE,
   ROUTE_MODES,
   SKETCH_NAME,
+  STATION_FONTS,
+  STATION_STYLES,
   TIME_MODES,
 } from "../constants/parameters";
 import type {
@@ -152,6 +154,16 @@ export function parseConfigFile(
   }
   if (!APPEARANCES.some(({ value }) => value === parameters.appearance)) {
     parameters.appearance = DEFAULT_PARAMETERS.appearance;
+  }
+  if (
+    !STATION_STYLES.some(({ value }) => value === parameters.stationStyle)
+  ) {
+    parameters.stationStyle = DEFAULT_PARAMETERS.stationStyle;
+  }
+  if (
+    !STATION_FONTS.some(({ value }) => value === parameters.stationFont)
+  ) {
+    parameters.stationFont = DEFAULT_PARAMETERS.stationFont;
   }
   parameters.cycleMs = Math.max(500, parameters.cycleMs);
   for (const key of ["minuteCarCount", "hourCarCount"] as const) {

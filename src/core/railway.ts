@@ -1,14 +1,11 @@
 import routeData from "../data/routes.json";
-import type { RouteId, RouteMode } from "../types/sketch";
-
-export type Point = [number, number];
-
-export interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import type { RouteId, RouteMode, StationStyle } from "../types/sketch";
+import { DIAL_UNITS, type Point, type Rect } from "./geometry";
+import {
+  type StationMark,
+  type StationSite,
+  placeStationLabels,
+} from "./stationLabels";
 
 /** 1本の線路。点は右回りに並び、最後の点は最初の点と同じ位置になる */
 interface Track {
@@ -20,37 +17,22 @@ interface Track {
   length: number;
 }
 
-export interface StationMark {
-  name: string;
-  position: Point;
-  label: Point;
-  align: "left" | "center" | "right";
-}
-
-/** 1路線ぶんの文字盤。中心が原点で、路線の縦横の相乗平均を100とする */
-export interface Dial {
+/** 駅名を置く前の文字盤。中心が原点で、路線の縦横の相乗平均を100とする */
+interface DialBase {
   id: RouteId;
   centerline: Point[];
   /** 長針の電車が走る、外側の線路 */
   outerTrack: Track;
   /** 短針の電車が走る、内側の線路 */
   innerTrack: Track;
+  sites: StationSite[];
+}
+
+/** 1路線ぶんの文字盤 */
+export interface Dial extends DialBase {
   stations: StationMark[];
   bounds: Rect;
 }
-
-/** 文字盤の単位での寸法 */
-export const DIAL_UNITS = {
-  laneWidth: 2.9,
-  bandWidth: 6.6,
-  carLength: 6.2,
-  carGap: 0.55,
-  carWidth: 2.3,
-  carOutline: 0.5,
-  stationRadius: 0.75,
-  stationFont: 2.35,
-  labelGap: 1.4,
-};
 
 const DIAL_SIZE = 100;
 const SAMPLE_COUNT = 1440;
@@ -59,18 +41,6 @@ const SMOOTHING_RADIUS = 4;
 const NORMAL_REACH = 6;
 const PIVOT_STEP_METERS = 100;
 const PIVOT_RANGE_METERS = 2000;
-/** 駅名を線路の横に置くか、上下に置くかの境目 */
-const SIDE_LABEL_THRESHOLD = 0.35;
-/** 駅名どうしの横の間隔 */
-const LABEL_SPACING = 0.6;
-/** 駅名をずらす刻みと、外側へ・線路に沿ってずらす回数の上限 */
-const LABEL_STEP = 0.25;
-const LABEL_MAX_OUTWARD = 60;
-const LABEL_MAX_SLIDE = 20;
-const SLIDE_COST = 0.5;
-const ALIGN_COST = 0.8;
-/** 駅名と線路の中央の間に空ける距離 */
-const LABEL_CLEARANCE = 4;
 const TURN = Math.PI * 2;
 
 /** 12時から右回りの角度 */
@@ -313,103 +283,6 @@ function findNearestIndex(ring: readonly Point[], [x, y]: Point): number {
   return nearest;
 }
 
-/** 駅名の文字が占める範囲 */
-export function getLabelRect({ name, label, align }: StationMark): Rect {
-  const { stationFont } = DIAL_UNITS;
-  const width = name.length * stationFont;
-  const start = { left: 0, center: -width / 2, right: -width }[align];
-  return {
-    x: label[0] + start,
-    y: label[1] - stationFont * 0.6,
-    width,
-    height: stationFont * 1.2,
-  };
-}
-
-/** 2つの範囲が、spacingより近いか */
-const isTooClose = (first: Rect, second: Rect, spacing: number) =>
-  first.x < second.x + second.width + spacing &&
-  second.x < first.x + first.width + spacing &&
-  first.y < second.y + second.height &&
-  second.y < first.y + first.height;
-
-/** 範囲から、最も近い線路の中央までの距離 */
-export function getRectClearance(
-  ring: readonly Point[],
-  { x, y, width, height }: Rect,
-): number {
-  let clearance = Number.POSITIVE_INFINITY;
-  for (const [ringX, ringY] of ring) {
-    const deltaX = Math.max(x - ringX, 0, ringX - x - width);
-    const deltaY = Math.max(y - ringY, 0, ringY - y - height);
-    clearance = Math.min(clearance, Math.hypot(deltaX, deltaY));
-  }
-  return clearance;
-}
-
-interface LabelCandidate {
-  outward: number;
-  slide: number;
-  /** 線路の向きから決めた揃え方を使うか。使わないときは、駅から横へ伸ばす */
-  isPreferredAlign: boolean;
-  cost: number;
-}
-
-/** 駅名の置き方の候補を、元の位置に近い順に並べる */
-function listLabelCandidates(): LabelCandidate[] {
-  const candidates: LabelCandidate[] = [];
-  for (let step = 0; step <= LABEL_MAX_OUTWARD; step++) {
-    for (let side = -LABEL_MAX_SLIDE; side <= LABEL_MAX_SLIDE; side++) {
-      for (const isPreferredAlign of [true, false]) {
-        const outward = step * LABEL_STEP;
-        const slide = side * LABEL_STEP;
-        candidates.push({
-          outward,
-          slide,
-          isPreferredAlign,
-          // 縦に積まれないように、線路に沿ってずらすほうを優先する
-          cost:
-            outward +
-            Math.abs(slide) * SLIDE_COST +
-            (isPreferredAlign ? 0 : ALIGN_COST),
-        });
-      }
-    }
-  }
-  return candidates.sort((first, second) => first.cost - second.cost);
-}
-
-const LABEL_CANDIDATES = listLabelCandidates();
-
-/** 線路にもほかの駅名にも当たらない、最も近い場所へ駅名を移す */
-function settleLabel(
-  station: StationMark,
-  [normalX, normalY]: Point,
-  ring: readonly Point[],
-  placed: readonly Rect[],
-): Rect {
-  const [baseX, baseY] = station.label;
-  const preferredAlign = station.align;
-  const sideAlign = normalX > 0 ? "left" : "right";
-  for (const { outward, slide, isPreferredAlign } of LABEL_CANDIDATES) {
-    station.align = isPreferredAlign ? preferredAlign : sideAlign;
-    station.label = [
-      baseX + normalX * outward - normalY * slide,
-      baseY + normalY * outward + normalX * slide,
-    ];
-    const rect = getLabelRect(station);
-    if (
-      !placed.some((other) => isTooClose(rect, other, LABEL_SPACING)) &&
-      getRectClearance(ring, rect) >= LABEL_CLEARANCE
-    ) {
-      return rect;
-    }
-  }
-  station.align = preferredAlign;
-  station.label = [baseX, baseY];
-  return getLabelRect(station);
-}
-
 /** 点と文字をすべて囲む範囲 */
 function getBounds(
   points: readonly Point[],
@@ -430,16 +303,18 @@ function getBounds(
     include(x - padding, y - padding);
     include(x + padding, y + padding);
   }
-  for (const station of stations) {
-    const { x, y, width, height } = getLabelRect(station);
+  for (const { rect } of stations) {
+    const { x, y, width, height } = rect;
     include(x, y);
     include(x + width, y + height);
   }
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** 路線のデータから文字盤を作る */
-function createDial(route: (typeof routeData.routes)[number]): Dial {
+/** 路線のデータから、線路と駅の位置を作る */
+function createDialBase(
+  route: (typeof routeData.routes)[number],
+): DialBase {
   const meters = route.points as Point[];
   const horizontal = meters.map(([x]) => x);
   const vertical = meters.map(([, y]) => y);
@@ -463,46 +338,43 @@ function createDial(route: (typeof routeData.routes)[number]): Dial {
   ];
   const centerline = smoothed.map(([x, y]) => toDial(x, y));
   const normals = getOutwardNormals(centerline);
-  const { bandWidth, laneWidth, labelGap, stationFont } = DIAL_UNITS;
-
-  const placedLabels: Rect[] = [];
-  const stations = route.stations.map(({ name, x, y }): StationMark => {
-    const index = findNearestIndex(centerline, toDial(x, y));
-    const [positionX, positionY] = centerline[index];
-    const [normalX, normalY] = normals[index];
-    const align =
-      normalX > SIDE_LABEL_THRESHOLD
-        ? "left"
-        : normalX < -SIDE_LABEL_THRESHOLD
-          ? "right"
-          : "center";
-    const reach = bandWidth / 2 + labelGap;
-    const station: StationMark = {
-      name,
-      position: centerline[index],
-      align,
-      label: [
-        positionX + normalX * reach,
-        positionY + normalY * (reach + stationFont / 2),
-      ],
-    };
-    placedLabels.push(
-      settleLabel(station, normals[index], centerline, placedLabels),
-    );
-    return station;
-  });
-
+  const { laneWidth } = DIAL_UNITS;
   return {
     id: route.id as RouteId,
     centerline,
     outerTrack: createTrack(centerline, normals, laneWidth / 2),
     innerTrack: createTrack(centerline, normals, -laneWidth / 2),
-    stations,
-    bounds: getBounds(centerline, bandWidth / 2, stations),
+    sites: route.stations.map(({ name, x, y }) => {
+      const index = findNearestIndex(centerline, toDial(x, y));
+      return {
+        name,
+        position: centerline[index],
+        normal: normals[index],
+      };
+    }),
   };
 }
 
-export const DIALS: readonly Dial[] = routeData.routes.map(createDial);
+const DIAL_BASES: readonly DialBase[] =
+  routeData.routes.map(createDialBase);
+const dialsByStyle = new Map<StationStyle, readonly Dial[]>();
+
+/** 駅名の見せ方に合わせて配置した文字盤。見せ方ごとに一度だけ計算する */
+export function getDials(style: StationStyle): readonly Dial[] {
+  const cached = dialsByStyle.get(style);
+  if (cached) return cached;
+  const dials = DIAL_BASES.map((base): Dial => {
+    const { id, sites, centerline } = base;
+    const stations = placeStationLabels(id, sites, centerline, style);
+    return {
+      ...base,
+      stations,
+      bounds: getBounds(centerline, DIAL_UNITS.bandWidth / 2, stations),
+    };
+  });
+  dialsByStyle.set(style, dials);
+  return dials;
+}
 
 interface PlacedDial {
   dial: Dial;
@@ -549,8 +421,9 @@ export function placeDials(
   width: number,
   height: number,
   routeMode: RouteMode,
+  stationStyle: StationStyle,
 ): PlacedDial[] {
-  const dials = DIALS.filter(
+  const dials = getDials(stationStyle).filter(
     ({ id }) => routeMode === "all" || routeMode === id,
   );
   const margin = Math.min(width, height) * MARGIN_RATIO;

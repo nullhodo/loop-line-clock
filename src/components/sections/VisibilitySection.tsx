@@ -1,12 +1,14 @@
 import { useAtomValue } from "jotai";
 import { EyeIcon } from "lucide-react";
 import type React from "react";
+import { STATION_FONTS, STATION_STYLES } from "../../constants/parameters";
 import { TOGGLES } from "../../constants/sliders";
 import type { SketchController } from "../../hooks/useSketchController";
 import { sketchParametersAtom } from "../../state/sketchStore";
+import { Choice } from "../ui/Choice";
 import { Section } from "../ui/Section";
 
-/** 針の線や駅名の表示の切り替え */
+/** 針の線や駅名の表示と、駅名の見せ方の切り替え */
 export const VisibilitySection: React.FC<{
   controller: SketchController;
 }> = ({ controller }) => {
@@ -35,6 +37,17 @@ export const VisibilitySection: React.FC<{
           </label>
         ))}
       </div>
+      <Choice
+        options={STATION_STYLES}
+        selected={parameters.stationStyle}
+        isDisabled={!parameters.showStationNames}
+        onSelect={(value) => controller.edit({ stationStyle: value })}
+      />
+      <Choice
+        options={STATION_FONTS}
+        selected={parameters.stationFont}
+        onSelect={(value) => controller.edit({ stationFont: value })}
+      />
     </Section>
   );
 };

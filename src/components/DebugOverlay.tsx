@@ -2,7 +2,8 @@ import { useAtomValue } from "jotai";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { formatDialTime, getHandAngles } from "../core/dialTime";
-import { type Rect, placeDials } from "../core/railway";
+import type { Rect } from "../core/geometry";
+import { placeDials } from "../core/railway";
 import type { SketchController } from "../hooks/useSketchController";
 import {
   isDebugModeAtom,
@@ -40,9 +41,12 @@ export const DebugOverlay: React.FC<{ controller: SketchController }> = ({
       setInfo({
         width,
         height,
-        areas: placeDials(width, height, parameters.routeMode).map(
-          ({ area }) => area,
-        ),
+        areas: placeDials(
+          width,
+          height,
+          parameters.routeMode,
+          parameters.stationStyle,
+        ).map(({ area }) => area),
         lines: [
           `${sketch.getFrameRate().toFixed(0)} fps  ${width}x${height}`,
           `${formatDialTime(dialMs)}  seed ${parameters.randomSeedValue}`,

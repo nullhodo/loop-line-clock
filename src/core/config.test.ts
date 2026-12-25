@@ -90,6 +90,8 @@ describe("config", () => {
           routeMode: "unknown",
           timeMode: "unknown",
           appearance: "unknown",
+          stationStyle: "unknown",
+          stationFont: "unknown",
         },
       }),
       PALETTES,

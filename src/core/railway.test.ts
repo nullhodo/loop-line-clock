@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { DIAL_UNITS, getRectClearance } from "./geometry";
 import {
-  DIALS,
-  DIAL_UNITS,
   getBacktrack,
+  getDials,
   getDistanceAtAngle,
   getInnerPoint,
-  getLabelRect,
   getPointAtDistance,
-  getRectClearance,
   placeDials,
 } from "./railway";
+import {
+  crossesRect,
+  doSegmentsCross,
+  getLeader,
+  getLink,
+} from "./stationLabels";
 
 const TURN = Math.PI * 2;
+const DIALS = getDials("ja");
+const STYLES = ["ja", "multi", "sign"] as const;
 
 describe("railway", () => {
   it("山手線は30駅、大阪環状線は19駅、名城線は28駅ある", () => {
@@ -22,6 +28,15 @@ describe("railway", () => {
         ["meijo", 28],
       ],
     );
+  });
+
+  it("駅番号は、路線の中で重ならずに1から並ぶ", () => {
+    for (const { stations } of DIALS) {
+      const numbers = stations.map(({ number }) => Number(number));
+      expect(numbers.sort((a, b) => a - b)).toEqual(
+        stations.map((_, index) => index + 1),
+      );
+    }
   });
 
   it("中心から見て、線路が逆向きに戻らない", () => {
@@ -55,9 +70,9 @@ describe("railway", () => {
     }
   });
 
-  it("駅名は、ほかの駅名にも線路にも重ならない", () => {
-    for (const { stations, centerline } of DIALS) {
-      const rects = stations.map(getLabelRect);
+  it("どの見せ方でも、駅名はほかの駅名にも線路にも重ならない", () => {
+    for (const { stations, centerline } of STYLES.flatMap(getDials)) {
+      const rects = stations.map(({ rect }) => rect);
       rects.forEach((a, index) => {
         expect(getRectClearance(centerline, a)).toBeGreaterThan(
           DIAL_UNITS.bandWidth / 2,
@@ -71,6 +86,24 @@ describe("railway", () => {
           ).toBe(true);
         }
       });
+    }
+  });
+
+  it("駅と結ぶ線は、ほかの駅名も線も横切らない", () => {
+    for (const { stations } of [
+      ...getDials("multi"),
+      ...getDials("sign"),
+    ]) {
+      for (const station of stations) {
+        const leader = getLeader(station.position, station.rect);
+        for (const other of stations) {
+          if (other === station) continue;
+          expect(doSegmentsCross(getLink(station), getLink(other))).toBe(
+            false,
+          );
+          if (leader) expect(crossesRect(leader, other.rect)).toBe(false);
+        }
+      }
     }
   });
 
@@ -98,8 +131,10 @@ describe("railway", () => {
       [1000, 1000],
       [844, 390],
     ]) {
-      for (const mode of ["all", "yamanote", "osaka", "meijo"] as const) {
-        const placed = placeDials(width, height, mode);
+      for (const [mode, style] of (
+        ["all", "yamanote", "osaka", "meijo"] as const
+      ).flatMap((mode) => STYLES.map((style) => [mode, style] as const))) {
+        const placed = placeDials(width, height, mode, style);
         expect(placed).toHaveLength(mode === "all" ? 3 : 1);
         for (const { area, dial, originX, originY, scale } of placed) {
           expect(area.x).toBeGreaterThanOrEqual(0);

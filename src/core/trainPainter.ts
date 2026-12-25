@@ -1,5 +1,6 @@
 import type { SketchParameters } from "../types/sketch";
-import { DIAL_UNITS, type Dial, getPointAtDistance } from "./railway";
+import { DIAL_UNITS } from "./geometry";
+import { type Dial, getPointAtDistance } from "./railway";
 
 /** 山手線を走るE235系の色。ドアと帯には路線の色を使う */
 const E235_COLORS = {

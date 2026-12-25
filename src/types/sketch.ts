@@ -21,6 +21,10 @@ export type RouteMode = "all" | RouteId;
 export type TimeMode = "now" | "run";
 /** 昼と夜のどちらの見た目にするか。autoは実際の時刻に合わせる */
 export type Appearance = "auto" | "light" | "dark";
+/** 駅名の見せ方。日本語だけ、4言語の併記、駅名標 */
+export type StationStyle = "ja" | "multi" | "sign";
+/** 文字盤の書体。丸ゴシックか角ゴシック */
+export type StationFont = "round" | "gothic";
 
 /** 絵を決めるすべてのパラメータ。JSONと履歴の対象 */
 export interface SketchParameters {
@@ -44,6 +48,8 @@ export interface SketchParameters {
 
   showHands: boolean;
   showStationNames: boolean;
+  stationStyle: StationStyle;
+  stationFont: StationFont;
 
   grainIntensity: number;
   randomSeedValue: number;

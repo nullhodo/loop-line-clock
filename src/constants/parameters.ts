@@ -4,6 +4,8 @@ import type {
   RandomTargets,
   RouteMode,
   SketchParameters,
+  StationFont,
+  StationStyle,
   TimeMode,
 } from "../types/sketch";
 
@@ -39,6 +41,8 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
 
   showHands: true,
   showStationNames: true,
+  stationStyle: "sign",
+  stationFont: "gothic",
 
   grainIntensity: 0,
   randomSeedValue: 104729,
@@ -72,6 +76,41 @@ export const APPEARANCES: {
   { value: "auto", label: "自動", tooltip: "18時から6時まで夜にします" },
   { value: "light", label: "昼", tooltip: "いつも昼の見た目にします" },
   { value: "dark", label: "夜", tooltip: "いつも夜の見た目にします" },
+];
+
+export const STATION_STYLES: {
+  value: StationStyle;
+  label: string;
+  tooltip: string;
+}[] = [
+  {
+    value: "sign",
+    label: "駅名標",
+    tooltip: "駅番号と4言語の駅名を、ホームの看板のように見せます",
+  },
+  {
+    value: "multi",
+    label: "4言語",
+    tooltip: "日本語、英語、中国語、韓国語を並べます",
+  },
+  { value: "ja", label: "日本語", tooltip: "日本語だけにします" },
+];
+
+export const STATION_FONTS: {
+  value: StationFont;
+  label: string;
+  tooltip: string;
+}[] = [
+  {
+    value: "gothic",
+    label: "角ゴシック",
+    tooltip: "駅名と1〜12を、角ゴシックにします",
+  },
+  {
+    value: "round",
+    label: "丸ゴシック",
+    tooltip: "駅名と1〜12を、丸ゴシックにします",
+  },
 ];
 
 /** ランダム実行で使う範囲 */

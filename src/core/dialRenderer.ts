@@ -2,15 +2,16 @@ import type { RouteId, SketchParameters } from "../types/sketch";
 import { createSeededRandom } from "../utils/random";
 import { toNightColors } from "./appearance";
 import { getHandAngles } from "./dialTime";
+import { getFonts } from "./fonts";
+import { DIAL_UNITS, type Point } from "./geometry";
 import {
-  DIAL_UNITS,
   type Dial,
-  type Point,
   getDistanceAtAngle,
   getInnerPoint,
   getPointAtDistance,
   placeDials,
 } from "./railway";
+import { drawStations } from "./stationPainter";
 import {
   type Train,
   drawCar,
@@ -20,7 +21,6 @@ import {
   fillCircle,
 } from "./trainPainter";
 
-const FONT_FAMILY = '"Zen Maru Gothic", sans-serif';
 const GRAIN_TILE_SIZE = 256;
 /** 文字盤の中心から先頭車までのうち、針の線を引く割合 */
 const MINUTE_HAND_REACH = 0.78;
@@ -59,6 +59,7 @@ export class DialRenderer {
       width,
       height,
       parameters.routeMode,
+      parameters.stationStyle,
     )) {
       context.save();
       context.translate(originX, originY);
@@ -136,7 +137,7 @@ function drawDial(
     drawHeadlightBeam(context, minuteTrain);
   }
   if (parameters.showStationNames) {
-    drawStationNames(context, dial, textColorHex);
+    drawStations(context, dial.id, dial.stations, parameters, lineColor);
   }
 
   if (parameters.showHands) {
@@ -188,21 +189,6 @@ function drawRailway(
   }
 }
 
-/** 線路の外側に駅名を並べる */
-function drawStationNames(
-  context: CanvasRenderingContext2D,
-  dial: Dial,
-  color: string,
-): void {
-  context.fillStyle = color;
-  context.font = `500 ${DIAL_UNITS.stationFont}px ${FONT_FAMILY}`;
-  context.textBaseline = "middle";
-  for (const { name, label, align } of dial.stations) {
-    context.textAlign = align;
-    context.fillText(name, ...label);
-  }
-}
-
 /** 文字盤ごとに、最後に求めた1〜12の位置 */
 const numberPointsCache = new WeakMap<
   Dial,
@@ -227,12 +213,13 @@ function drawNumbers(
   {
     numberSize,
     numberInset,
+    stationFont,
     textColorHex,
     backgroundColorHex,
   }: SketchParameters,
 ): void {
   context.fillStyle = textColorHex;
-  context.font = `700 ${numberSize}px ${FONT_FAMILY}`;
+  context.font = `700 ${numberSize}px ${getFonts(stationFont).ja}`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   // 針と重なっても読めるように、背景の色で縁取る
