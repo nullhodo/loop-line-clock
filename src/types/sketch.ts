@@ -1,0 +1,89 @@
+export type Rgb = [number, number, number];
+
+export interface PaletteColor {
+  name: string;
+  hex: string;
+  rgb: Rgb;
+}
+
+export interface ColorPalette {
+  title: string;
+  comment: string;
+  colors: PaletteColor[];
+  /** 1色から生成した、またはJSONから復元したパレット */
+  isCustom?: boolean;
+}
+
+export type RouteId = "yamanote" | "osaka" | "meijo";
+/** どの路線の文字盤を出すか */
+export type RouteMode = "all" | RouteId;
+/** 現在時刻を指すか、1周期で12時間を早回しするか */
+export type TimeMode = "now" | "run";
+
+/** 絵を決めるすべてのパラメータ。JSONと履歴の対象 */
+export interface SketchParameters {
+  paletteIndex: number;
+  backgroundColorHex: string;
+  yamanoteColorHex: string;
+  osakaColorHex: string;
+  meijoColorHex: string;
+  textColorHex: string;
+
+  routeMode: RouteMode;
+  timeMode: TimeMode;
+  cycleMs: number;
+
+  minuteCarCount: number;
+  hourCarCount: number;
+  carSize: number;
+  numberSize: number;
+  numberInset: number;
+
+  showHands: boolean;
+  showStationNames: boolean;
+
+  grainIntensity: number;
+  randomSeedValue: number;
+}
+
+type KeysOfType<ValueType> = {
+  [Key in keyof SketchParameters]: SketchParameters[Key] extends ValueType
+    ? Key
+    : never;
+}[keyof SketchParameters];
+
+export type NumericParameterKey = KeysOfType<number>;
+export type ToggleParameterKey = KeysOfType<boolean>;
+export type ColorParameterKey =
+  | "backgroundColorHex"
+  | "yamanoteColorHex"
+  | "osakaColorHex"
+  | "meijoColorHex"
+  | "textColorHex";
+
+/** ランダム実行で変えられる項目 */
+export type RandomTargetKey =
+  | "palette"
+  | "minuteCarCount"
+  | "hourCarCount"
+  | "carSize"
+  | "numberSize"
+  | "numberInset";
+
+export type RandomTargets = Record<RandomTargetKey, boolean>;
+
+/** 書き出した画像・動画と同じ名前で保存するJSON */
+export interface SketchConfigFile {
+  sketchName: string;
+  exportedAt: string;
+  resolution: { width: number; height: number };
+  /** 論理ピクセルでの画面サイズ */
+  canvasSize: { width: number; height: number };
+  /** 文字盤が指していた時刻。12時からの経過時間 */
+  dialMs: number;
+  randomSeed: number;
+  isAutoRandom: boolean;
+  palette: ColorPalette;
+  parameters: SketchParameters;
+  randomTargets: RandomTargets;
+}

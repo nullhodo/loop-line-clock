@@ -1,0 +1,103 @@
+# loop-line-clock
+
+山手線、大阪環状線、名城線の形を文字盤にして、走る電車を短針と長針に見立てた時計。p5.jsで描いている
+
+![p5.js](https://img.shields.io/badge/p5.js-1.x-ED225D) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6) ![React](https://img.shields.io/badge/React-18-087EA4) ![Vite](https://img.shields.io/badge/Vite-6-646CFF)
+
+## 目次
+
+1. [時計の読み方](#1-時計の読み方)
+2. [実行方法](#2-実行方法)
+3. [操作](#3-操作)
+4. [書き出し](#4-書き出し)
+5. [構造](#5-構造)
+6. [路線のデータ](#6-路線のデータ)
+
+## 1. 時計の読み方
+
+| 電車 | 役割 | 走る線路 |
+| --- | --- | --- |
+| 長い編成 | 長針。先頭が分を指す | 外側 |
+| 短い編成 | 短針。先頭が時を指す | 内側 |
+
+- 山手線の電車は、銀色の車体に黄緑のドア、黒い前面のE235系に寄せている
+- 1〜12と先頭車は、中心から見て普通の時計と同じ角度にある。線路の形がいびつなので、間隔は場所によって変わる
+- 山手線の中心は、大崎が6時の真下に来て、上下が路線の中央になる位置。ほかの路線は、線路からできるだけ離れた位置
+- 「現在時刻」では、開いたときに1時間前から今の時刻まで走ってくる
+- 「早回し」では、1周期で12時間が過ぎる
+
+## 2. 実行方法
+
+| コマンド | 内容 |
+| --- | --- |
+| `pnpm install` | 依存パッケージを入れる |
+| `pnpm dev` | 開発サーバーを起動する |
+| `pnpm build` | 型を検査してビルドする |
+| `pnpm test` | テストを実行する |
+| `pnpm check` | Biomeで検査する |
+| `pnpm format` | Biomeで整形する |
+| `pnpm knip` | 使っていないコードを探す |
+| `node scripts/fetch-routes.mjs` | 路線のデータを取得し直す |
+
+## 3. 操作
+
+| キー | 内容 |
+| --- | --- |
+| `Space` | 選んだ対象をランダムに変える |
+| `H` | パネルを開閉する |
+| `R` / `S` | 録画を開始 / 停止する |
+| `P` | 画像を保存する |
+| `D` | デバッグ表示を切り替える |
+| `Ctrl+Z` / `Ctrl+Y` | 元に戻す / やり直す |
+
+## 4. 書き出し
+
+- 画像: 画面の縦横比のまま、短辺2160pxのJPG
+- SVG: ざらつきは含まない。文字は、Zen Maru Gothicが入っていない環境では別の書体になる
+- 動画: 60fpsのMP4。録画中の時刻は録画したフレーム数から決めるので、描画が遅れても早送りにならない
+- ループ録画: 「早回し」では12時ちょうどから始まり、継ぎ目なくつながる
+- JSON: 画像・動画と同じ名前で保存する。読み込むと、書き出した瞬間 (動画では1フレーム目) の絵で止まる
+
+## 5. 構造
+
+```text
+loop-line-clock/
+├── docs/
+├── output/                       - 書き出したファイルの置き場 (Git管理外)
+├── scripts/
+│   └── fetch-routes.mjs          - 線形と駅の位置の取得
+└── src/
+    ├── App.tsx
+    ├── types/
+    ├── constants/
+    │   ├── palettes.ts
+    │   ├── parameters.ts         - 初期値とランダムの範囲
+    │   └── sliders.ts            - スライダーの範囲と説明
+    ├── data/
+    │   └── routes.json           - 線形と駅の位置 (m)
+    ├── core/                     - Reactに依存しない処理
+    │   ├── railway.ts            - 線路の形、角度から位置への変換、画面の配置
+    │   ├── dialTime.ts           - 文字盤が指す時刻
+    │   ├── dialRenderer.ts       - 線路、駅名、数字、針の描画
+    │   ├── trainPainter.ts       - 電車の描画
+    │   ├── clockSketch.ts        - p5の管理と書き出し
+    │   ├── clock.ts              - 周期と、録画中の時刻
+    │   ├── recorder.ts           - MP4の録画
+    │   ├── palette.ts            - 色の割り当てと、1色からの生成
+    │   ├── randomizer.ts
+    │   ├── history.ts
+    │   └── config.ts             - JSONの読み書きと、書き出しサイズ
+    ├── state/                    - Jotaiのatom
+    ├── hooks/
+    ├── components/
+    │   ├── sections/             - パネルの分類ごとの部品
+    │   ├── drawers/              - ランダム対象の引き出し
+    │   └── ui/
+    └── utils/
+```
+
+## 6. 路線のデータ
+
+線形と駅の位置は [OpenStreetMap](https://www.openstreetmap.org/copyright) から取得し、間引いて使っている
+
+© OpenStreetMap contributors (ODbL)

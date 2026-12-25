@@ -1,0 +1,84 @@
+import type {
+  RandomTargetKey,
+  RandomTargets,
+  RouteMode,
+  SketchParameters,
+  TimeMode,
+} from "../types/sketch";
+
+/** 書き出すファイル名とJSONに使うスケッチ名 */
+export const SKETCH_NAME = "loop-line-clock";
+
+/** この時間だけ操作がないと、パネルを閉じる */
+export const UI_IDLE_TIMEOUT_MS = 12000;
+export const MAX_HISTORY_DEPTH = 40;
+
+export const FRAME_RATE = 60;
+/** 書き出す画像の短辺 */
+export const EXPORT_SHORT_SIDE = 2160;
+
+export const DEFAULT_PARAMETERS: SketchParameters = {
+  paletteIndex: 0,
+  backgroundColorHex: "#FFFFFF",
+  yamanoteColorHex: "#80C241",
+  osakaColorHex: "#EB3B2E",
+  meijoColorHex: "#B074D6",
+  textColorHex: "#1D2124",
+
+  routeMode: "all",
+  timeMode: "now",
+  cycleMs: 60000,
+
+  minuteCarCount: 4,
+  hourCarCount: 2,
+  carSize: 1,
+  numberSize: 8.5,
+  numberInset: 9.5,
+
+  showHands: true,
+  showStationNames: true,
+
+  grainIntensity: 0,
+  randomSeedValue: 104729,
+};
+
+export const ROUTE_MODES: { value: RouteMode; label: string }[] = [
+  { value: "all", label: "すべて" },
+  { value: "yamanote", label: "山手線" },
+  { value: "osaka", label: "大阪環状線" },
+  { value: "meijo", label: "名城線" },
+];
+
+export const TIME_MODES: {
+  value: TimeMode;
+  label: string;
+  tooltip: string;
+}[] = [
+  { value: "now", label: "現在時刻", tooltip: "今の時刻を指します" },
+  {
+    value: "run",
+    label: "早回し",
+    tooltip: "1周期で12時間進み、継ぎ目なく繰り返します",
+  },
+];
+
+/** ランダム実行で使う範囲 */
+export const RANDOM_RANGES: Record<
+  Exclude<RandomTargetKey, "palette">,
+  { min: number; max: number; step: number }
+> = {
+  minuteCarCount: { min: 4, max: 8, step: 1 },
+  hourCarCount: { min: 1, max: 3, step: 1 },
+  carSize: { min: 0.7, max: 1.3, step: 0.05 },
+  numberSize: { min: 6, max: 11, step: 0.5 },
+  numberInset: { min: 9, max: 12, step: 0.5 },
+};
+
+export const DEFAULT_RANDOM_TARGETS: RandomTargets = {
+  palette: true,
+  minuteCarCount: true,
+  hourCarCount: true,
+  carSize: true,
+  numberSize: true,
+  numberInset: true,
+};
