@@ -45,6 +45,7 @@
 | `pnpm format` | Biomeで整形する |
 | `pnpm knip` | 使っていないコードを探す |
 | `node scripts/fetch-routes.mjs` | 路線のデータを取得し直す |
+| `node scripts/fetch-terrain.mjs` | 標高のデータを取得し直す。路線のデータを使う |
 
 ## 3. 操作
 
@@ -72,7 +73,8 @@ loop-line-clock/
 ├── docs/
 ├── output/                       - 書き出したファイルの置き場 (Git管理外)
 ├── scripts/
-│   └── fetch-routes.mjs          - 線形と駅の位置の取得
+│   ├── fetch-routes.mjs          - 線形と駅の位置の取得
+│   └── fetch-terrain.mjs         - 線路の標高と、地形の等高線の取得
 └── src/
     ├── App.tsx
     ├── types/
@@ -82,6 +84,7 @@ loop-line-clock/
     │   └── sliders.ts            - スライダーの範囲と説明
     ├── data/
     │   ├── routes.json           - 線形と駅の位置 (m)
+    │   ├── terrain.json          - 山手線の標高と、5mごとの等高線 (m)
     │   └── stationNames.ts       - 駅番号と、英語・中国語・韓国語の駅名
     ├── core/                     - Reactに依存しない処理
     │   ├── railway.ts            - 線路の形、角度から位置への変換、画面の配置
@@ -112,6 +115,8 @@ loop-line-clock/
 ## 6. 路線のデータ
 
 線形と駅の位置は [OpenStreetMap](https://www.openstreetmap.org/copyright) から取得し、間引いて使っている
+
+標高は [国土地理院の標高タイル](https://maps.gsi.go.jp/development/ichiran.html) から取得し、加工して使っている
 
 駅番号はOpenStreetMap、外国語の駅名はOpenStreetMapとWikipediaの各言語版を照らし合わせて手で整えた。中国語は簡体字。実際の駅の看板の表記とは違うことがある
 

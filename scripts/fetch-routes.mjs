@@ -136,6 +136,7 @@ const routes = ROUTES.map(({ id, relationId }) => {
   console.log(id, points.length, stations.size, [...stations.keys()].join(" "));
   return {
     id,
+    center: { lat: centerLat, lon: centerLon },
     points,
     stations: [...stations].map(([name, [x, y]]) => ({ name, x, y })),
   };
