@@ -19,6 +19,8 @@ export type RouteId = "yamanote" | "osaka" | "meijo";
 export type RouteMode = "all" | RouteId;
 /** 現在時刻を指すか、1周期で12時間を早回しするか */
 export type TimeMode = "now" | "run";
+/** 昼と夜のどちらの見た目にするか。autoは実際の時刻に合わせる */
+export type Appearance = "auto" | "light" | "dark";
 
 /** 絵を決めるすべてのパラメータ。JSONと履歴の対象 */
 export interface SketchParameters {
@@ -31,6 +33,7 @@ export interface SketchParameters {
 
   routeMode: RouteMode;
   timeMode: TimeMode;
+  appearance: Appearance;
   cycleMs: number;
 
   minuteCarCount: number;

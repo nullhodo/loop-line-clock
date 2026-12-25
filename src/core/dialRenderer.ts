@@ -1,5 +1,6 @@
 import type { RouteId, SketchParameters } from "../types/sketch";
 import { createSeededRandom } from "../utils/random";
+import { toNightColors } from "./appearance";
 import { getHandAngles } from "./dialTime";
 import {
   DIAL_UNITS,
@@ -13,6 +14,7 @@ import {
 import {
   type Train,
   drawCar,
+  drawHeadlightBeam,
   drawTrain,
   drawYamanoteCar,
   fillCircle,
@@ -43,9 +45,13 @@ export class DialRenderer {
     context: CanvasRenderingContext2D,
     width: number,
     height: number,
-    parameters: SketchParameters,
+    baseParameters: SketchParameters,
     dialMs: number,
   ): void {
+    const parameters =
+      baseParameters.appearance === "dark"
+        ? toNightColors(baseParameters)
+        : baseParameters;
     context.save();
     context.fillStyle = parameters.backgroundColorHex;
     context.fillRect(0, 0, width, height);
@@ -125,6 +131,10 @@ function drawDial(
   };
 
   drawRailway(context, dial, lineColor, backgroundColorHex);
+  if (parameters.appearance === "dark") {
+    drawHeadlightBeam(context, hourTrain);
+    drawHeadlightBeam(context, minuteTrain);
+  }
   if (parameters.showStationNames) {
     drawStationNames(context, dial, textColorHex);
   }

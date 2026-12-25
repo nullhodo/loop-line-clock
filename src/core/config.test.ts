@@ -89,6 +89,7 @@ describe("config", () => {
           osakaColorHex: "blue",
           routeMode: "unknown",
           timeMode: "unknown",
+          appearance: "unknown",
         },
       }),
       PALETTES,

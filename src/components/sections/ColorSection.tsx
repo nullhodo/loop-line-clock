@@ -19,14 +19,15 @@ const COLOR_PICKERS: {
   label: string;
   tooltip: string;
 }[] = [
-  { key: "backgroundColorHex", label: "背景", tooltip: "背景の色" },
+  { key: "backgroundColorHex", label: "背景", tooltip: "昼の背景の色" },
   { key: "yamanoteColorHex", label: "山手線", tooltip: "山手線の色" },
   { key: "osakaColorHex", label: "環状線", tooltip: "大阪環状線の色" },
   { key: "meijoColorHex", label: "名城線", tooltip: "名城線の色" },
   {
     key: "textColorHex",
     label: "針と文字",
-    tooltip: "針と文字の色。大阪環状線と名城線では、電車の色にもなります",
+    tooltip:
+      "昼の針と文字の色。大阪環状線と名城線では、電車の色にもなります",
   },
 ];
 

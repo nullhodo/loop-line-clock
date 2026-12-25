@@ -2,7 +2,11 @@ import { useAtomValue } from "jotai";
 import { PauseIcon, PlayIcon, TrainTrackIcon } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef } from "react";
-import { ROUTE_MODES, TIME_MODES } from "../../constants/parameters";
+import {
+  APPEARANCES,
+  ROUTE_MODES,
+  TIME_MODES,
+} from "../../constants/parameters";
 import { HALF_DAY_MS, formatDialTime } from "../../core/dialTime";
 import type { SketchController } from "../../hooks/useSketchController";
 import {
@@ -116,7 +120,9 @@ const Playback: React.FC<{ controller: SketchController }> = ({
 export const TimeSection: React.FC<{ controller: SketchController }> = ({
   controller,
 }) => {
-  const { routeMode, timeMode } = useAtomValue(sketchParametersAtom);
+  const { routeMode, timeMode, appearance } = useAtomValue(
+    sketchParametersAtom,
+  );
   const { isRecording } = useAtomValue(recordingStateAtom);
   return (
     <Section
@@ -138,6 +144,12 @@ export const TimeSection: React.FC<{ controller: SketchController }> = ({
         }}
       />
       <Playback controller={controller} />
+      <Choice
+        options={APPEARANCES}
+        selected={appearance}
+        isDisabled={isRecording}
+        onSelect={(value) => controller.edit({ appearance: value })}
+      />
     </Section>
   );
 };

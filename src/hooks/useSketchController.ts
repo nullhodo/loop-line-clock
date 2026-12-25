@@ -63,7 +63,11 @@ export function useSketchController(
   const controller = useMemo<SketchController>(() => {
     /** 今の状態を写し取る */
     const takeSnapshot = (sketch: ClockSketch): SketchSnapshot => ({
-      parameters: structuredClone(parametersRef.current),
+      parameters: {
+        ...structuredClone(parametersRef.current),
+        // 自動のままだと、読み込む時刻によって違う絵になる
+        appearance: sketch.appearance,
+      },
       dialMs: sketch.dialTime.current,
       canvasSize: sketch.getCanvasSize(),
       isAutoRandom: store.get(isAutoRandomAtom),

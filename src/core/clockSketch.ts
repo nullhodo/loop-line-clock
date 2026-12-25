@@ -2,6 +2,7 @@ import p5 from "p5";
 import initializeSvg from "p5.js-svg";
 import { FRAME_RATE, SKETCH_NAME } from "../constants/parameters";
 import type { SketchParameters } from "../types/sketch";
+import { type ResolvedAppearance, resolveAppearance } from "./appearance";
 import { DialRenderer } from "./dialRenderer";
 import { DialTime } from "./dialTime";
 import { VideoRecorder } from "./recorder";
@@ -47,6 +48,8 @@ export class ClockSketch {
   readonly recorder: VideoRecorder;
   private readonly instance: p5;
   private readonly renderer = new DialRenderer();
+  /** 録画を始めたときの、昼か夜の見た目 */
+  private recordedAppearance: ResolvedAppearance = "light";
   private canvas: HTMLCanvasElement | null = null;
   private recordTargetFrames: number | null = null;
 
@@ -104,7 +107,7 @@ export class ClockSketch {
       p.drawingContext as CanvasRenderingContext2D,
       p.width,
       p.height,
-      this.callbacks.getParameters(),
+      this.getDrawnParameters(),
       dialTime.current,
     );
     if (!isRecording) return;
@@ -117,6 +120,24 @@ export class ClockSketch {
     if (frameCount === this.recordTargetFrames) {
       this.callbacks.onRecordTargetReached();
     }
+  }
+
+  /** 今の、昼か夜の見た目。録画中は途中で変えない */
+  get appearance(): ResolvedAppearance {
+    return this.recorder.isRecording
+      ? this.recordedAppearance
+      : resolveAppearance(
+          this.callbacks.getParameters().appearance,
+          new Date(),
+        );
+  }
+
+  /** 昼か夜かを決めたうえで、描画に渡すパラメータ */
+  private getDrawnParameters(): SketchParameters {
+    return {
+      ...this.callbacks.getParameters(),
+      appearance: this.appearance,
+    };
   }
 
   /** canvas要素を返す */
@@ -137,6 +158,7 @@ export class ClockSketch {
 
   /** 録画を始める。targetFramesを渡すと、その数だけ録画する */
   async startRecording(targetFrames: number | null): Promise<boolean> {
+    this.recordedAppearance = this.appearance;
     if (!(await this.recorder.start())) return false;
     this.recordTargetFrames = targetFrames;
     // 早回しのループは、12時ちょうどから始める
@@ -173,7 +195,7 @@ export class ClockSketch {
       context,
       width / scale,
       height / scale,
-      this.callbacks.getParameters(),
+      this.getDrawnParameters(),
       this.dialTime.current,
     );
     return new Promise<Blob>((resolve, reject) =>
@@ -197,7 +219,7 @@ export class ClockSketch {
       graphics.drawingContext as CanvasRenderingContext2D,
       width,
       height,
-      { ...this.callbacks.getParameters(), grainIntensity: 0 },
+      { ...this.getDrawnParameters(), grainIntensity: 0 },
       this.dialTime.current,
     );
     const { elt } = graphics as unknown as { elt: SvgCanvas };

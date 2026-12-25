@@ -11,6 +11,15 @@ const E235_COLORS = {
   taillight: "#F0402F",
 };
 
+/** 前照灯の光が届く長さと、片側への広がり (ラジアン) */
+const BEAM_LENGTH = 21;
+const BEAM_SPREAD = 0.3;
+/** 重ねる扇形の数と、1枚ぶんの色 */
+const BEAM_LAYERS = 80;
+const BEAM_COLOR = "rgba(255, 242, 198, 0.024)";
+/** 光の向きを決めるときに見る、先頭から後ろへの長さ */
+const BEAM_AIM_LENGTH = 3;
+
 /** 線路の上の1編成。headは先頭の、線路に沿った位置 */
 export interface Train {
   track: Dial["outerTrack"];
@@ -28,6 +37,31 @@ export function fillCircle(
   context.beginPath();
   context.arc(x, y, radius, 0, Math.PI * 2);
   context.fill();
+}
+
+/** 先頭車の前に、だんだん弱くなる光を描く */
+export function drawHeadlightBeam(
+  context: CanvasRenderingContext2D,
+  { track, head }: Train,
+): void {
+  const [frontX, frontY] = getPointAtDistance(track, head);
+  const [backX, backY] = getPointAtDistance(track, head - BEAM_AIM_LENGTH);
+  const halfWidth = DIAL_UNITS.carWidth * 0.3;
+  context.save();
+  context.translate(frontX, frontY);
+  context.rotate(Math.atan2(frontY - backY, frontX - backX));
+  // p5.js-svgは座標変換の中のグラデーションを正しく書き出せないので、薄い扇形を重ねる
+  context.fillStyle = BEAM_COLOR;
+  for (let layer = 1; layer <= BEAM_LAYERS; layer++) {
+    const reach = BEAM_LENGTH * (layer / BEAM_LAYERS) ** 1.5;
+    context.beginPath();
+    context.moveTo(-0.4, -halfWidth);
+    context.arc(0, 0, reach, -BEAM_SPREAD, BEAM_SPREAD);
+    context.lineTo(-0.4, halfWidth);
+    context.closePath();
+    context.fill();
+  }
+  context.restore();
 }
 
 /** 右を向いた車両を、上から見た形で描く関数 */

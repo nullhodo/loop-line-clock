@@ -1,4 +1,5 @@
 import {
+  APPEARANCES,
   DEFAULT_PARAMETERS,
   DEFAULT_RANDOM_TARGETS,
   EXPORT_SHORT_SIDE,
@@ -148,6 +149,9 @@ export function parseConfigFile(
   }
   if (!TIME_MODES.some(({ value }) => value === parameters.timeMode)) {
     parameters.timeMode = DEFAULT_PARAMETERS.timeMode;
+  }
+  if (!APPEARANCES.some(({ value }) => value === parameters.appearance)) {
+    parameters.appearance = DEFAULT_PARAMETERS.appearance;
   }
   parameters.cycleMs = Math.max(500, parameters.cycleMs);
   for (const key of ["minuteCarCount", "hourCarCount"] as const) {

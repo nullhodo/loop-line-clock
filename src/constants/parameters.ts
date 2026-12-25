@@ -1,4 +1,5 @@
 import type {
+  Appearance,
   RandomTargetKey,
   RandomTargets,
   RouteMode,
@@ -27,6 +28,7 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
 
   routeMode: "all",
   timeMode: "now",
+  appearance: "auto",
   cycleMs: 60000,
 
   minuteCarCount: 4,
@@ -60,6 +62,16 @@ export const TIME_MODES: {
     label: "早回し",
     tooltip: "1周期で12時間進み、継ぎ目なく繰り返します",
   },
+];
+
+export const APPEARANCES: {
+  value: Appearance;
+  label: string;
+  tooltip: string;
+}[] = [
+  { value: "auto", label: "自動", tooltip: "18時から6時まで夜にします" },
+  { value: "light", label: "昼", tooltip: "いつも昼の見た目にします" },
+  { value: "dark", label: "夜", tooltip: "いつも夜の見た目にします" },
 ];
 
 /** ランダム実行で使う範囲 */
